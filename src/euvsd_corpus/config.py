@@ -9,7 +9,10 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import __version__
+
 DEFAULT_API_URL = "https://mcp.euvsd.info/mcp"
+DEFAULT_USER_AGENT = f"euvsdisinfo-corpus/{__version__} (academic research; contact: blazjus@gmail.com)"
 
 
 class ConfigError(RuntimeError):
@@ -41,7 +44,7 @@ class Settings:
     delay: float = 1.5
     timeout: float = 60.0
     max_retries: int = 5
-    user_agent: str = "euvsdisinfo-corpus/0.1 (academic research; contact: blazjus@gmail.com)"
+    user_agent: str = DEFAULT_USER_AGENT
 
     @property
     def raw_dir(self) -> Path:
@@ -60,7 +63,7 @@ def _read_key_file(path: str) -> str:
     p = Path(path).expanduser()
     if not p.is_file():
         raise ConfigError(f"EUVSD_API_KEY_FILE does not exist: {p}")
-    return p.read_text(encoding="utf-8").strip()
+    return p.read_text(encoding="utf-8-sig").strip()
 
 
 def load_settings(environ=None) -> Settings:
@@ -88,5 +91,5 @@ def load_settings(environ=None) -> Settings:
         delay=delay,
         timeout=timeout,
         max_retries=retries,
-        user_agent=env.get("EUVSD_USER_AGENT", Settings.user_agent),
+        user_agent=env.get("EUVSD_USER_AGENT") or DEFAULT_USER_AGENT,
     )

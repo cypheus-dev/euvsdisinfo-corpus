@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import sqlite3
 from importlib import resources
 from pathlib import Path
+
+
+def utc_now() -> str:
+    """UTC timestamp with an explicit offset, for provenance columns."""
+    return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
 
 
 def connect(path: str | Path) -> sqlite3.Connection:

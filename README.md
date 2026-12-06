@@ -32,8 +32,9 @@ API key (see [Data terms](#data-terms-and-licences)).
 * Time series of EU-related disinformation per year/month and the **share of the whole database**
   (important because EUvsDisinfo's editorial practice changes over time).
 * Outlet-domain, language and country co-occurrence analyses; exporting texts for manual coding.
-* Reproducible, documented corpus construction for papers and research projects (the corpus is rebuilt from raw API
-  pages by a single command; profiles are plain YAML you can cite in your methodology).
+* Documented corpus construction for a paper: raw API pages stay on disk, profiles are plain YAML, and
+  `euvsd ingest` then `euvsd levels` rebuilds the database from those pages. See [Limits](#limits-that-affect-research-use)
+  before treating a rebuild as identical to an earlier run.
 
 ## Quickstart
 
@@ -48,8 +49,8 @@ euvsd stats
 euvsd export --from 2021-01-01 --to 2025-12-31 --txt
 ```
 
-Explore interactively (optional): `pip install datasette && datasette data/euvsdisinfo.db --metadata examples/datasette-metadata.yml`
-(bind to localhost only; do not expose the corpus publicly - see below).
+Explore interactively (optional): `pip install datasette && datasette data/euvsdisinfo.db --host 127.0.0.1 --metadata examples/datasette-metadata.yml`
+Do not expose the corpus publicly - see below.
 
 ## Configuration
 
@@ -64,7 +65,7 @@ All configuration is via environment variables or a local `.env` (see [`.env.exa
 | `EUVSD_REQUEST_DELAY` | `1.5` | Seconds between requests |
 | `EUVSD_TIMEOUT` | `60` | Per-request timeout |
 | `EUVSD_MAX_RETRIES` | `5` | Retries with exponential back-off |
-| `EUVSD_USER_AGENT` | `euvsdisinfo-corpus/0.1 (academic research; contact: blazjus@gmail.com)` | Override if you prefer a different contact |
+| `EUVSD_USER_AGENT` | `euvsdisinfo-corpus/<version> (academic research; contact: blazjus@gmail.com)` | Default tracks the installed version. Override if you prefer a different contact |
 
 ### Relevance-level profiles
 
@@ -92,30 +93,76 @@ tests/         offline tests on synthetic fixtures (no network, no key)
 notebooks/     example analysis notebook
 ```
 
-Design choices: raw API pages are kept on disk, so the database can always be rebuilt; `annotations` is a
+Design choices: raw API pages are kept on disk so the database can be rebuilt from them; `annotations` is a
 researcher-owned table that ingest never overwrites; requests use bounded retries and a polite delay.
 
 ## Data terms and licences
 
 * **API access.** The EUvsDisinfo API/MCP server requires an **API key granted by the EUvsDisinfo team**.
   Request one from them; do not share your key and never commit it. Follow any terms they attach to the key.
+* **What this client requests.** It does not crawl <https://euvsdisinfo.eu/>. That site's `robots.txt` disallows
+  paths such as `/page/` and several query strings. The client only POSTs to the HTTPS URL in `EUVSD_API_URL`,
+  sends the key as a bearer token (never in the URL), identifies itself with `EUVSD_USER_AGENT`, waits
+  `EUVSD_REQUEST_DELAY` seconds between requests (default 1.5), and retries with exponential back-off.
+  `https://mcp.euvsd.info/robots.txt` returned HTTP 404 when this was written.
 * **Data licence.** The API documentation does not state a data licence at the time of writing. Treat the
   content as © EUvsDisinfo / EEAS, cite it, and check with the team before redistributing it. **This
   repository therefore ships no data**; the fixtures in `tests/fixtures/` are synthetic.
-* **Zenodo baseline.** The public Zenodo dataset of EUvsDisinfo debunks (record 10514307) is licensed
-  CC-BY-4.0 - attribute it if you use `euvsd zenodo`.
-* **Attribution.** Cite EUvsDisinfo (EEAS East StratCom Task Force, <https://euvsdisinfo.eu>) and your access date.
-  Quote their disclaimer when you publish.
+* **Zenodo baseline.** Record [10514307](https://doi.org/10.5281/zenodo.10514307) (Leite, Razuvayevskaya,
+  Bontcheva and Scarton, 2024) states **CC-BY-4.0** in its Zenodo metadata. Attribute that record if you use
+  `euvsd zenodo`. Dates in the file are `dd-mm-yyyy`.
+* **Attribution.** Cite EUvsDisinfo (EEAS East StratCom Task Force, <https://euvsdisinfo.eu>) and the fetch
+  time stored in `cases.fetched_at` (UTC). Keep their disclaimer with any quotation:
+
+  > Cases in the EUvsDisinfo database focus on messages in the international information space that are
+  > identified as providing a partial, distorted, or false depiction of reality and spread key pro-Kremlin
+  > messages. This does not necessarily imply, however, that a given outlet is linked to the Kremlin or
+  > editorially pro-Kremlin, or that it has intentionally sought to disinform. EUvsDisinfo publications do not
+  > represent an official EU position, as the information and opinions expressed are based on media reporting
+  > and analysis of the East StratCom Task Force.
 
 ## Responsible use
 
-* The cases and assessments are the work product of an EU institution's task force. They are a valuable
-  but **not neutral ground truth**; selection criteria are not fully transparent and its methodology has been
-  debated. Discuss this in your methodology and avoid presenting the corpus as a census of disinformation.
+* The database is a **curated catalogue**, not a population of disinformation. The task force selects
+  pro-Kremlin messages, in a limited set of languages, and publishes the cases it chooses to document.
+  Counts and shares describe this catalogue. They do not estimate how much disinformation about the EU,
+  a member state, or Russia exists outside it. Editorial focus has changed over time, so a yearly count
+  mixes events in the world with changes in what was recorded. Report a level's share of all cases in
+  the database for that period, and describe that share as a share of the catalogue.
+* The assessments are the work product of an EU institution's task force. Selection criteria are not a
+  published sampling frame, and the methodology has been debated. `euvsd levels` only reads tags and
+  countries EUvsDisinfo already assigned. It is a pre-filter, not a content analysis.
 * The corpus contains disinformation claims. Do not republish or amplify them without the assessment;
   do not visit or link outlets in a way that drives traffic to them (archive links are provided).
 * Keep the database and exports private unless you have confirmed redistribution rights.
 * Do not use the data to profile individuals; it is intended for aggregate, scholarly analysis.
+
+## Limits that affect research use
+
+* **A second fetch continues an interrupted download.** Page files already in `data/raw/` are kept, and the
+  run stops at the `total` saved in those files. Cases added or edited upstream show up after you remove the
+  affected files (or the whole `data/raw/` directory) and fetch again. A saved empty window in the middle of
+  the catalogue, and any offset the server rejected, is requested again on the next run. Offsets are whatever
+  the API returns; this tool does not check that they stay stable.
+* **No snapshot hash.** The database can be rebuilt from the raw pages you still have. A later API response
+  can differ. For a paper, archive `data/raw/`, record the tool version (`euvsd --version`) and
+  `cases.fetched_at`, and cite the profile file. `fetched_at` is the time of the latest ingest, in UTC, not
+  the first time a case was seen.
+* **Identifiers depend on import order.** `case_id` is the URL slug when the API row is ingested first. If
+  that UUID was imported with `euvsd zenodo` first, `case_id` stays the UUID. `annotations` uses `case_id`.
+* **Dates.** `date_published` is the UTC calendar date of the API unix timestamp (seconds or milliseconds).
+  A timestamp meant as local midnight can fall on the previous UTC day. Confirm that convention before
+  publishing a time series. Zenodo dates follow `dd-mm-yyyy` from that file.
+* **Text extraction is lossy.** HTML claims turn `<p>` and `<br>` into line breaks and strip other tags.
+  `<div>`, `<li>`, headings and `<script>` are not interpreted (block text can be concatenated, and script
+  text can remain). Non-breaking spaces stay as NBSP. Read the stored claim before quoting it.
+* **Ingest does not refresh levels.** Run `euvsd levels` again after ingest or after editing a profile.
+  Cases that disappear upstream are not deleted locally.
+* **Exports.** `--from` and `--to` are inclusive `YYYY-MM-DD`. The default export keeps rows with a level.
+  CSV `tags`, `countries` and `languages` are comma-joined; split those on the relational tables, because a
+  label that itself contains a comma is ambiguous. The CSV column `source` means `api` or `zenodo`. The outlet
+  is `link_domains`. Legal attribution is the EEAS credit above and the header of each `.txt` file.
+  Tag matching is exact after Unicode NFC and stripping; `european union` does not match `European Union`.
 
 ## Development
 
@@ -126,4 +173,4 @@ ruff check . && pytest -q
 
 ## Citation
 
-See [`CITATION.cff`](CITATION.cff). Licence: [MIT](LICENSE) (code only).
+See [`CITATION.cff`](CITATION.cff). Version history: [`CHANGELOG.md`](CHANGELOG.md). Licence: [MIT](LICENSE) (code only).
