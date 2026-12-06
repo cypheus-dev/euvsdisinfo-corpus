@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "euvsdisinfo-corpus: a local research corpus builder for EUvsDisinfo cases"
+type: software
+authors:
+  - family-names: Choros
+    given-names: Błażej
+    email: blazjus@gmail.com
+version: 0.1.0
+date-released: "2026-12-05"
+license: MIT
+repository-code: "https://github.com/cypheus-dev/euvsdisinfo-corpus"
+keywords:
+  - disinformation
+  - EUvsDisinfo
+  - research software
+  - computational social science
+abstract: >-
+  Command-line tooling to download EUvsDisinfo case metadata through the official API (with a
+  key granted by EUvsDisinfo), store it in SQLite, assign configurable topical relevance levels
+  and export it for quantitative and qualitative analysis. Developed with AI assistance (Grok).

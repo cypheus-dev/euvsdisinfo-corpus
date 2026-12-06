@@ -1,0 +1,102 @@
+{
+ "total": 3,
+ "offset": 0,
+ "limit": 100,
+ "cases": [
+  {
+   "id": "00000000-0000-4000-8000-000000000001",
+   "url": "https://example.org/report/synthetic-eu-collapse-claim/",
+   "title": "SYNTHETIC: The EU will collapse next year",
+   "claim": "<p>Synthetic claim: the EU is about to collapse.</p><p>Second paragraph &amp; more.</p>",
+   "fact": "<p>Synthetic response: no evidence supports this.</p>",
+   "date": 1641859200,
+   "keywords": [
+    {
+     "_id": "keyword_1",
+     "title": "European Union"
+    },
+    {
+     "_id": "keyword_2",
+     "title": "EU disintegration"
+    }
+   ],
+   "countries": [
+    {
+     "_id": "country_1",
+     "title": "EU"
+    },
+    {
+     "_id": "country_2",
+     "title": "Russia"
+    }
+   ],
+   "linksToDisinformation": [
+    {
+     "url": "https://www.news.example.com/a1",
+     "headLine": "Headline one",
+     "language": {
+      "id": "en",
+      "name": "English"
+     },
+     "type": "article",
+     "archiveUrl": "https://archive.example/1",
+     "snapShotURL": "https://snap.example/null"
+    }
+   ]
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000002",
+   "url": "https://example.org/report/synthetic-nato-claim/",
+   "title": "SYNTHETIC: Alliance X plans an invasion",
+   "claim": "<p>Synthetic claim about an alliance.</p>",
+   "fact": "<p>Synthetic response.</p>",
+   "date": 1675987200,
+   "keywords": [
+    {
+     "_id": "keyword_3",
+     "title": "NATO"
+    }
+   ],
+   "countries": [
+    {
+     "_id": "country_3",
+     "title": "Europe"
+    }
+   ],
+   "linksToDisinformation": [
+    {
+     "url": "https://blog.example.net/x",
+     "headLine": "Mojibake test: cafÃ©",
+     "language": {
+      "id": "de",
+      "name": "German"
+     },
+     "type": "article",
+     "archiveUrl": "",
+     "snapShotURL": null
+    }
+   ]
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000003",
+   "url": "https://example.org/report/synthetic-unrelated/",
+   "title": "SYNTHETIC: Unrelated claim",
+   "claim": "<p>Nothing about the topic.</p>",
+   "fact": "<p>Synthetic.</p>",
+   "date": 1704499200,
+   "keywords": [
+    {
+     "_id": "keyword_4",
+     "title": "Sanctions"
+    }
+   ],
+   "countries": [
+    {
+     "_id": "country_4",
+     "title": "Russia"
+    }
+   ],
+   "linksToDisinformation": []
+  }
+ ]
+}

@@ -1,0 +1,10 @@
+# Example custom profile: cases about a single member state (edit tags/countries to taste).
+name: poland
+priority: [core, context]
+levels:
+  core:
+    tags: [Poland]
+    countries: [Poland]
+  context:
+    tags: [Eastern Europe]
+    countries: [Central Europe]

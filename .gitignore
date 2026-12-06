@@ -1,0 +1,36 @@
+# secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+secrets/
+.secrets/
+# data (never commit corpus data or API responses)
+data/
+raw/
+raw_*/
+dump/
+exports/
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.csv
+!tests/fixtures/*.csv
+*.xlsx
+*.zip
+*.log
+*.bak
+*.bak*
+bak_*/
+# python
+__pycache__/
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+build/
+dist/

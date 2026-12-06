@@ -1,0 +1,37 @@
+# Relevance-level profile: "EU as an object of disinformation".
+# PROPOSED operationalisation - edit, justify and cite it in your methodology.
+# The highest matching level wins; `level_reason` lists every criterion that fired.
+# Levels are derived from API metadata (tags and countries assigned by EUvsDisinfo),
+# not from content analysis: treat them as a pre-filter, not as coding.
+name: eu
+description: Cases in which the EU, its institutions or its image are the object of the claim.
+priority: [core, image, context]      # highest priority first
+levels:
+  core:
+    tags:
+      - European Union
+      - European Commission
+      - European Parliament
+      - European Council
+      - Brussels
+      - Ursula von der Leyen
+      - Josep Borrell
+      - Kaja Kallas
+      - European elections
+      - European Court of Justice
+      - EU regulations
+      - EU budget
+      - Schengen
+      - Frontex
+      - Lisbon Treaty
+      - European army
+      - United States of Europe
+    countries: []
+  image:
+    tags: [EU disintegration, European values, Euro-scepticism, Brexit]
+    countries: [EU]
+  context:
+    tags: [Western values, EU/NATO enlargement, Europe, Eastern Partnership, AA/DCFTA, Visa liberalisation]
+    countries: [Europe]
+# Deliberately NOT included (too generic or not EU): Sanctions, NATO, West, Council of Europe,
+# ECHR, Eastern/Central Europe, Western Balkans, US presence in Europe.

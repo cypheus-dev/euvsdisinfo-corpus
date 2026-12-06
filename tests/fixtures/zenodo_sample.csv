@@ -1,0 +1,4 @@
+debunk_id,keywords,article_id,article_publisher,article_domain,article_url,article_language,debunk_date,class
+00000000-0000-4000-8000-000000000009,"European Union, Brussels",a1,pub one,pub.example,https://pub.example/a,English,01-06-2022,disinformation
+00000000-0000-4000-8000-000000000009,"European Union, Brussels",a2,trusted,trust.example,https://trust.example/b,English,01-06-2022,trustworthy
+00000000-0000-4000-8000-000000000001,"European Union",a3,pub two,pub2.example,https://pub2.example/c,English,02-06-2022,disinformation

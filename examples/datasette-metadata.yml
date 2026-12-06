@@ -1,0 +1,8 @@
+title: EUvsDisinfo research corpus (local)
+description: Local, non-public exploration copy. See the project README for data terms.
+databases:
+  euvsdisinfo:
+    tables:
+      cases:
+        sort_desc: date_published
+        facets: [level, source]
