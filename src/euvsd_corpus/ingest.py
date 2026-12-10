@@ -13,7 +13,7 @@ import unicodedata
 import urllib.parse
 from pathlib import Path
 
-from .db import get_or_create, utc_now
+from .db import begin_if_needed, get_or_create, utc_now
 
 log = logging.getLogger("euvsd_corpus.ingest")
 
@@ -245,6 +245,7 @@ def ingest_raw_dir(con: sqlite3.Connection, raw_dir: str | Path) -> dict:
             errors += 1
             log.warning("%s: 'cases' is not a list", fn)
             continue
+        begin_if_needed(con)  # outer transaction: per-record savepoints must not commit
         for rec in raw_cases:
             if not isinstance(rec, dict) or not rec.get("id"):
                 errors += 1

@@ -13,7 +13,7 @@ import logging
 import sqlite3
 from pathlib import Path
 
-from .db import get_or_create, utc_now
+from .db import begin_if_needed, get_or_create, utc_now
 from .ingest import clean_label, domain_of
 
 log = logging.getLogger("euvsd_corpus.zenodo")
@@ -60,6 +60,7 @@ def import_zenodo_csv(con: sqlite3.Connection, path: str | Path) -> int:
                 continue
             groups.setdefault(cid, []).append(row)
     n = 0
+    begin_if_needed(con)  # outer transaction: per-record savepoints must not commit
     for cid, rows in groups.items():
         if con.execute("SELECT 1 FROM cases WHERE api_id=? OR case_id=?", (cid, cid)).fetchone():
             continue

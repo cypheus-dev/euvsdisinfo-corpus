@@ -3,6 +3,7 @@
 import json
 import logging
 import shutil
+import sqlite3
 import unicodedata
 from pathlib import Path
 
@@ -544,3 +545,84 @@ def test_cli_rejects_bad_export_date(tmp_path, monkeypatch, capsys):
     monkeypatch.delenv("EUVSD_API_KEY", raising=False)
     assert cli.main(["export", "--from", "yesterday"]) == 2
     assert "YYYY-MM-DD" in capsys.readouterr().err
+
+
+def test_export_txt_suffix_never_hits_another_stem(tmp_path):
+    # Codex review on PR #1: generated suffix "a-2" must not overwrite the case "a-2".
+    def row(i):
+        return {"case_id": i, "date_published": "2022-01-11", "level": "core", "title": i}
+
+    orders = [
+        ["a!", "a-2", "a?"],
+        ["a!", "a?", "a-2"],
+        ["a-2", "a-3", "a!", "a?", "a#"],
+        ["A!", "a?"],  # differ only by case: same file on Windows / default macOS
+    ]
+    for k, ids in enumerate(orders):
+        out = tmp_path / f"txt{k}"
+        assert export_txt([row(i) for i in ids], out) == len(ids)
+        files = list(out.glob("*.txt"))
+        assert len({p.name.casefold() for p in files}) == len(ids)
+        kept = sorted(
+            line[4:] for p in files for line in p.read_text(encoding="utf-8").splitlines() if line.startswith("ID: ")
+        )
+        assert kept == sorted(ids)
+
+
+class _CountingConnection(sqlite3.Connection):
+    """Counts statements/commits that end a write transaction (one disk commit each)."""
+
+    disk_commits = 0
+
+    def execute(self, sql, *args):
+        before = self.in_transaction
+        result = super().execute(sql, *args)
+        if before and not self.in_transaction and not sql.strip().upper().startswith("ROLLBACK"):
+            _CountingConnection.disk_commits += 1
+        return result
+
+    def commit(self):
+        before = self.in_transaction
+        super().commit()
+        if before and not self.in_transaction:
+            _CountingConnection.disk_commits += 1
+
+
+def _counting_db(path):
+    from importlib import resources
+
+    con = sqlite3.connect(path, factory=_CountingConnection)
+    con.row_factory = sqlite3.Row
+    con.executescript(resources.files("euvsd_corpus").joinpath("schema.sql").read_text("utf-8"))
+    return con
+
+
+def test_ingest_and_zenodo_commit_once_per_page(tmp_path):
+    # Codex review on PR #1: a per-record SAVEPOINT outside a transaction commits on RELEASE.
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    page = json.loads((FIX / "cases_000000.json").read_text("utf-8"))
+    base = page["cases"]
+    recs = []
+    for i in range(20):
+        rec = json.loads(json.dumps(base[i % len(base)]))
+        rec["id"] = f"id-{i}"
+        rec["url"] = f"https://example.org/report/s-{i}/"
+        recs.append(rec)
+    recs.insert(5, {"id": "bad-shape", "keywords": "not-a-list", "date": 1641859200})
+    page["cases"] = recs
+    (raw / "cases_000000.json").write_text(json.dumps(page), encoding="utf-8")
+    shutil.copy(raw / "cases_000000.json", raw / "cases_000001.json")
+
+    con = _counting_db(tmp_path / "t.db")
+    _CountingConnection.disk_commits = 0
+    stats = ingest_raw_dir(con, raw)
+    assert _CountingConnection.disk_commits == 2  # one per page file, not one per record
+    assert stats["new"] == 20 and stats["duplicates"] == 20 and stats["errors"] == 2
+    assert con.execute("SELECT count(*) FROM cases").fetchone()[0] == 20
+    assert con.execute("SELECT 1 FROM cases WHERE api_id='bad-shape'").fetchone() is None
+
+    _CountingConnection.disk_commits = 0
+    import_zenodo_csv(con, FIX / "zenodo_sample.csv")
+    assert _CountingConnection.disk_commits == 1
+    assert not con.in_transaction

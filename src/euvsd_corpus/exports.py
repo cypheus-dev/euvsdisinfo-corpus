@@ -120,16 +120,24 @@ def export_txt(rows: list[dict], directory: str | Path) -> int:
     """One UTF-8 text file per case (QualCoder / MAXQDA / ATLAS.ti friendly).
 
     Names that collide after sanitising (truncated ids, ``/`` in a level) get a
-    numeric suffix so a later case cannot overwrite an earlier file.
+    numeric suffix so a later case cannot overwrite an earlier file. The suffix is
+    increased until the final name is unused, including names that earlier suffixes
+    produced, so every case gets its own file.
     """
     d = Path(directory)
     d.mkdir(parents=True, exist_ok=True)
-    used: dict[str, int] = {}
+    # Every final name is reserved, so a generated suffix (``a`` -> ``a-2``) can never
+    # land on the plain stem of another case (``a-2``). Case-folded for filesystems
+    # that ignore case (Windows, default macOS).
+    used: set[str] = set()
     for r in rows:
         stem = _txt_stem(r)
-        n = used.get(stem, 0) + 1
-        used[stem] = n
-        name = stem if n == 1 else f"{stem}-{n}"
+        name = stem
+        n = 1
+        while name.casefold() in used:
+            n += 1
+            name = f"{stem}-{n}"
+        used.add(name.casefold())
         (d / f"{name}.txt").write_text(
             f"ID: {_text(r.get('case_id'))}\nTITLE: {_text(r.get('title'))}\nDATE: {_text(r.get('date_published'))}\n"
             f"LEVEL: {_text(r.get('level'))}\nREASON: {_text(r.get('level_reason'))}\n"
