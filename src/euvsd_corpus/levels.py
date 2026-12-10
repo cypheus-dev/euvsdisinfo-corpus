@@ -6,6 +6,7 @@ Write your own profile (e.g. NATO, a single member state) and pass ``--profile m
 from __future__ import annotations
 
 import sqlite3
+import unicodedata
 from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
@@ -21,6 +22,18 @@ class Profile:
     countries: dict[str, frozenset[str]]
 
 
+def _norm_token(value) -> str:
+    return unicodedata.normalize("NFC", str(value).strip())
+
+
+def _as_labels(value, where: str) -> frozenset[str]:
+    if value is None:
+        return frozenset()
+    if not isinstance(value, (list, tuple)):
+        raise ValueError(f"{where} must be a list of strings")
+    return frozenset(_norm_token(v) for v in value if _norm_token(v))
+
+
 def load_profile(path: str | Path | None = None) -> Profile:
     """Load a profile; ``None`` loads the packaged EU profile."""
     if path is None:
@@ -33,16 +46,20 @@ def load_profile(path: str | Path | None = None) -> Profile:
     for lv in order:
         if lv not in levels:
             raise ValueError(f"level {lv!r} listed in priority but not defined")
-    return Profile(
-        name=cfg.get("name", "custom"),
-        order=order,
-        tags={k: frozenset(v.get("tags") or []) for k, v in levels.items()},
-        countries={k: frozenset(v.get("countries") or []) for k, v in levels.items()},
-    )
+    tags: dict[str, frozenset[str]] = {}
+    countries: dict[str, frozenset[str]] = {}
+    for key, spec in levels.items():
+        if not isinstance(spec, dict):
+            raise ValueError(f"level {key!r} must be a mapping with tags and countries")
+        tags[key] = _as_labels(spec.get("tags"), f"levels.{key}.tags")
+        countries[key] = _as_labels(spec.get("countries"), f"levels.{key}.countries")
+    return Profile(name=cfg.get("name", "custom"), order=order, tags=tags, countries=countries)
 
 
 def classify(tags: list[str], countries: list[str], profile: Profile) -> tuple[str | None, str | None]:
     """Return (level, reason). The first level in ``profile.order`` that matches wins."""
+    tags = [_norm_token(t) for t in tags if t and _norm_token(t)]
+    countries = [_norm_token(c) for c in countries if c and _norm_token(c)]
     hits: dict[str, list[str]] = {}
     for lv in profile.order:
         for t in tags:
@@ -59,11 +76,14 @@ def classify(tags: list[str], countries: list[str], profile: Profile) -> tuple[s
 
 
 def _split(raw: str | None) -> list[str]:
-    return [x.strip() for x in (raw or "").split(",") if x.strip()]
+    return [_norm_token(x) for x in (raw or "").split(",") if _norm_token(x)]
 
 
 def apply_levels(con: sqlite3.Connection, profile: Profile) -> dict[str | None, int]:
-    """(Re)compute ``cases.level``/``level_reason`` for API-sourced cases. Returns counts."""
+    """(Re)compute ``cases.level`` / ``level_reason`` for every case, including Zenodo rows.
+
+    Ingest does not refresh levels. Run this again after ingest or after editing a profile.
+    """
     counts: dict[str | None, int] = {}
     tag_rows: dict[str, list[str]] = {}
     for cid, name in con.execute("SELECT ck.case_id, k.name FROM case_keywords ck JOIN keywords k USING(keyword_id)"):

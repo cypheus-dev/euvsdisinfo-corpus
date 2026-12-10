@@ -22,18 +22,23 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--version", action="version", version=__version__)
     p.add_argument("-v", "--verbose", action="store_true")
     sub = p.add_subparsers(dest="cmd", required=True)
-    f = sub.add_parser("fetch", help="download all case pages from the API (resumable)")
+    f = sub.add_parser(
+        "fetch",
+        help="download case pages (resumes; does not refresh pages already saved)",
+    )
     f.add_argument("--max-pages", type=int, help="stop after N pages (testing)")
     sub.add_parser("ingest", help="load downloaded pages into the SQLite DB")
-    sub.add_parser("all", help="fetch + ingest + levels")
+    everything = sub.add_parser("all", help="fetch + ingest + levels")
+    everything.add_argument("--max-pages", type=int, help="stop after N pages (testing)")
+    everything.add_argument("--profile", help="YAML profile (default: packaged EU profile)")
     z = sub.add_parser("zenodo", help="import the public Zenodo metadata CSV (optional baseline)")
     z.add_argument("csv")
     lv = sub.add_parser("levels", help="compute relevance levels from a profile")
     lv.add_argument("--profile", help="YAML profile (default: packaged EU profile)")
     ex = sub.add_parser("export", help="write CSV/XLSX/TXT exports of classified cases")
     ex.add_argument("--out", default="exports")
-    ex.add_argument("--from", dest="date_from")
-    ex.add_argument("--to", dest="date_to")
+    ex.add_argument("--from", dest="date_from", help="inclusive start date, YYYY-MM-DD")
+    ex.add_argument("--to", dest="date_to", help="inclusive end date, YYYY-MM-DD")
     ex.add_argument("--levels", nargs="*", help="restrict to these levels")
     ex.add_argument("--xlsx", action="store_true")
     ex.add_argument("--txt", action="store_true", help="one text file per case")
@@ -74,6 +79,11 @@ def main(argv: list[str] | None = None) -> int:
             print("top domains:", top_domains(con))
     except ConfigError as exc:
         print(f"configuration error: {exc}", file=sys.stderr)
+        return 2
+    except ValueError as exc:
+        if args.verbose:
+            raise
+        print(f"error: {exc}", file=sys.stderr)
         return 2
     return 0
 
